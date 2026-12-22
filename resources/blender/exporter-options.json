@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "exporterRevision": 1,
+  "options": {
+    "export_format": "GLB",
+    "use_selection": false,
+    "use_visible": false,
+    "use_renderable": false,
+    "use_active_collection": false,
+    "use_active_scene": false,
+    "export_materials": "EXPORT",
+    "export_image_format": "AUTO",
+    "export_keep_originals": false,
+    "export_texcoords": true,
+    "export_normals": true,
+    "export_tangents": true,
+    "export_apply": true,
+    "export_yup": true,
+    "export_animations": false,
+    "export_current_frame": true,
+    "export_skins": true,
+    "export_rest_position_armature": false,
+    "export_cameras": false,
+    "export_lights": false,
+    "export_extras": false,
+    "export_use_gltfpack": false,
+    "export_draco_mesh_compression_enable": false,
+    "export_meshopt_compression_enable": false,
+    "export_use_ktx_compression": false,
+    "will_save_settings": false
+  }
+}

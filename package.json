@@ -1,0 +1,75 @@
+{
+  "name": "blender-viewer",
+  "version": "0.2.0",
+  "author": "steinaech",
+  "repository": "github:steinaech/blender-viewer",
+  "description": "Windows desktop viewer for .blend, .glb, and .gltf models with folder tree navigation and scene diagnostics.",
+  "type": "module",
+  "main": "src/main/main.js",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "start": "electron .",
+    "typecheck": "tsc --noEmit",
+    "typecheck:watch": "tsc --noEmit --watch",
+    "test": "node --test \"tests/unit/**/*.test.js\"",
+    "test:watch": "node --test --watch \"tests/unit/**/*.test.js\"",
+    "test:py": "python -m unittest discover -s tests/python -p \"test_*.py\"",
+    "test:blender": "node --test \"tests/integration/**/*.test.js\"",
+    "verify": "npm run typecheck && npm run test && npm run test:py",
+    "dist": "electron-builder --win"
+  },
+  "dependencies": {
+    "three": "^0.175.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/three": "^0.175.0",
+    "electron": "^35.2.0",
+    "electron-builder": "^26.0.12",
+    "typescript": "^5.8.3"
+  },
+  "build": {
+    "appId": "com.local.blender-viewer",
+    "productName": "Blender Viewer",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "config/**/*",
+      "package.json",
+      "node_modules/three/build/**/*",
+      "node_modules/three/examples/jsm/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/blender",
+        "to": "blender",
+        "filter": [
+          "**/*",
+          "!**/__pycache__/**",
+          "!**/*.pyc"
+        ]
+      }
+    ],
+    "publish": {
+      "provider": "github",
+      "releaseType": "release"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}

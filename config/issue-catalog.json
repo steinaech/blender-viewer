@@ -1,0 +1,182 @@
+{
+  "AUTOEXEC_BLOCKED": {
+    "severity": "info",
+    "source": "blender",
+    "title": "Embedded scripts disabled",
+    "action": null
+  },
+  "BLEND_NEWER_THAN_BLENDER": {
+    "severity": "warning",
+    "source": "blender",
+    "title": "Saved by newer Blender version",
+    "action": null
+  },
+  "BLEND_OPEN_FAILED": {
+    "severity": "error",
+    "source": "blender",
+    "title": "Could not open .blend file",
+    "action": null
+  },
+  "BLENDER_NOT_FOUND": {
+    "severity": "error",
+    "source": "blender",
+    "title": "Blender not found",
+    "action": "open-blender-settings"
+  },
+  "BLENDER_INVALID": {
+    "severity": "error",
+    "source": "blender",
+    "title": "Invalid Blender executable",
+    "action": "open-blender-settings"
+  },
+  "BLENDER_LOG": {
+    "severity": "warning",
+    "source": "blender",
+    "title": "Blender log message",
+    "action": null
+  },
+  "MISSING_TEXTURE": {
+    "severity": "warning",
+    "source": "exporter",
+    "title": "Missing texture",
+    "action": null
+  },
+  "MISSING_LIBRARY": {
+    "severity": "warning",
+    "source": "exporter",
+    "title": "Missing linked library",
+    "action": null
+  },
+  "UDIM_UNSUPPORTED": {
+    "severity": "warning",
+    "source": "exporter",
+    "title": "UDIM tiled texture limitation",
+    "action": null
+  },
+  "UNSUPPORTED_IMAGE_SOURCE": {
+    "severity": "warning",
+    "source": "exporter",
+    "title": "Unsupported image source",
+    "action": null
+  },
+  "MATERIAL_APPROXIMATED": {
+    "severity": "warning",
+    "source": "exporter",
+    "title": "Material may be approximated",
+    "action": null
+  },
+  "OBJECTS_SKIPPED": {
+    "severity": "warning",
+    "source": "exporter",
+    "title": "Unsupported object type skipped",
+    "action": null
+  },
+  "EXPORTER_OPTION_UNSUPPORTED": {
+    "severity": "info",
+    "source": "exporter",
+    "title": "Exporter option unavailable",
+    "action": null
+  },
+  "EXPORT_WARNING": {
+    "severity": "warning",
+    "source": "exporter",
+    "title": "Export warning",
+    "action": null
+  },
+  "EXPORT_ERROR": {
+    "severity": "error",
+    "source": "exporter",
+    "title": "Export error",
+    "action": null
+  },
+  "EXPORT_FAILED": {
+    "severity": "error",
+    "source": "exporter",
+    "title": "Export failed",
+    "action": null
+  },
+  "BAD_ARGS": {
+    "severity": "error",
+    "source": "blender",
+    "title": "Invalid conversion job arguments",
+    "action": null
+  },
+  "CONVERSION_FAILED": {
+    "severity": "error",
+    "source": "blender",
+    "title": "Conversion failed",
+    "action": null
+  },
+  "CONVERSION_CRASHED": {
+    "severity": "error",
+    "source": "blender",
+    "title": "Blender crashed during conversion",
+    "action": null
+  },
+  "CONVERSION_TIMEOUT": {
+    "severity": "error",
+    "source": "blender",
+    "title": "Conversion timed out",
+    "action": null
+  },
+  "INVALID_GLB": {
+    "severity": "error",
+    "source": "cache",
+    "title": "Invalid converted GLB",
+    "action": null
+  },
+  "CACHE_WRITE_FAILED": {
+    "severity": "warning",
+    "source": "cache",
+    "title": "Could not cache converted model",
+    "action": null
+  },
+  "NO_GEOMETRY": {
+    "severity": "warning",
+    "source": "loader",
+    "title": "No renderable geometry",
+    "action": null
+  },
+  "RESOURCE_OUTSIDE_ROOT": {
+    "severity": "error",
+    "source": "loader",
+    "title": "Blocked resource outside root",
+    "action": null
+  },
+  "RESOURCE_LOAD_FAILED": {
+    "severity": "warning",
+    "source": "loader",
+    "title": "Resource failed to load",
+    "action": null
+  },
+  "UNSUPPORTED_EXTENSION": {
+    "severity": "error",
+    "source": "loader",
+    "title": "Unsupported glTF extension",
+    "action": null
+  },
+  "GLTF_PARSE_FAILED": {
+    "severity": "error",
+    "source": "loader",
+    "title": "Could not parse model",
+    "action": null
+  },
+  "WEBGL_CONTEXT_LOST": {
+    "severity": "error",
+    "source": "app",
+    "title": "Graphics context lost",
+    "action": null
+  },
+  "SCAN_WARNING": {
+    "severity": "warning",
+    "source": "app",
+    "title": "Folder scan warning",
+    "action": "rescan"
+  },
+  "ROOT_MISSING": {
+    "severity": "warning",
+    "source": "app",
+    "title": "Previous folder not found",
+    "action": null
+  }
+}

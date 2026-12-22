@@ -1,0 +1,21 @@
+{
+  "ignorePatterns": [
+    "^\\s*$",
+    "^Blender\\s+\\d+\\.\\d+",
+    "^Read blend:",
+    "^Blender quit\\s*$",
+    "^INFO\\s*[:|].*glTF",
+    "^Saved session recovery",
+    "^Fra:\\d+\\s+Mem:"
+  ],
+  "errorPatterns": [
+    "^ERROR\\s*[:|]",
+    "^CRITICAL\\s*[:|]",
+    "Traceback \\(most recent call last\\):",
+    "EXCEPTION_ACCESS_VIOLATION"
+  ],
+  "warningPatterns": [
+    "^WARNING\\s*[:|]",
+    "^Warn(?:ing)?:"
+  ]
+}

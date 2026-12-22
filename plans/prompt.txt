@@ -1,0 +1,28 @@
+You are designing an implementation plan for a new Windows desktop application in `E:\Projects\blender-viewer`.
+Read `E:\Projects\blender-viewer\SPEC.md` carefully before producing your plan.
+
+Environment facts:
+- OS: Windows
+- Installed tools:
+  - Blender 5.3 at `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`
+  - Node.js v24.21.0
+  - Python 3.10.6
+- Workspace `E:\Projects\blender-viewer` is currently empty except for `SPEC.md` (and `plans/`).
+
+IMPORTANT: Do NOT write, scaffold, or modify any project files. Output your complete implementation plan directly in Markdown.
+
+Your plan must cover:
+1. **Architecture & File Structure**: Exact proposed directory/file tree with clean, decoupled module boundaries (so implementation can be cleanly divided across engineers in parallel).
+2. **Tech Stack & Dependencies**: Minimal, maintainable choices for Electron, Three.js, language/build tooling (e.g., TypeScript + Vite vs plain JS, electron-builder or packaging approach), and test framework.
+3. **Electron Security, IPC & Local Asset Serving**: `contextIsolation`, `preload` API surface (typed/explicit signatures), custom protocol or safe local loading for `.gltf` relative `.bin`/texture files and cached `.glb` files, path-traversal protection.
+4. **Headless Blender 5.3 Conversion Pipeline**: Exact Python script design (CLI args, Blender 5.3 glTF exporter options for full multi-object scenes + packed/external textures, capturing missing-texture/material/export warnings and errors as structured JSON for the top-right error accordion, stderr capture, process timeout, cancellation, and auto-detection + manual `blender.exe` override).
+5. **Frontend / UI / Viewport Design**:
+   - Resizable two-pane layout (left folder tree, right 3D viewport)
+   - Native folder picker + recursive folder tree that hides empty subfolders (containing no `.blend`/`.glb`/`.gltf` recursively)
+   - Top-right always-visible error accordion showing `"No issues"` when clean, expandable list when issues exist, resetting cleanly per model
+   - Three.js viewport: OrbitControls (orbit/pan/zoom), neutral even lighting (no lighting UI), bounding-box auto-frame + reset view, resource disposal on model switch
+   - Loading overlay + stale-load cancellation when switching models rapidly
+6. **Persistence & Disk Caching**: Storing last opened root directory and custom Blender executable path; disk cache layout, key/invalidation (path + mtime + size + exporter version), atomic writes, and safe error handling.
+7. **Workstreams / Task Breakdown**: Clear phases/workstreams with explicit file ownership so multiple agents can implement in parallel after interface contracts are locked.
+8. **Testing & Verification Plan**: Unit tests, integration tests (including real headless Blender 5.3 smoke test if feasible), and manual UI verification checklist.
+9. **Key Risks, Edge Cases & Trade-offs**: Practical issues specific to Windows paths, Blender 5.3, large `.blend` files, `.gltf` external relative references, WebGL memory leaks, etc.

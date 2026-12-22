@@ -1,0 +1,117 @@
+You are implementing the **frontend, UI shell, Three.js viewport, scene state/coordination, and renderer unit tests** for `E:\Projects\blender-viewer`.
+
+Read these files first:
+- `E:\Projects\blender-viewer\SPEC.md`
+- `E:\Projects\blender-viewer\plans\final-plan.md`
+- `E:\Projects\blender-viewer\docs\ARCHITECTURE.md`
+- `E:\Projects\blender-viewer\package.json`
+- `E:\Projects\blender-viewer\tsconfig.json`
+- All files in `config/*.json` and `src/shared/*`.
+
+## Strict File Ownership (DO NOT touch backend, shared, or config files!)
+You OWN and may create/edit ONLY:
+- `src/renderer/index.html`
+- `src/renderer/styles/tokens.css`
+- `src/renderer/styles/app.css`
+- `src/renderer/app.js`
+- `src/renderer/core/event-bus.js`
+- `src/renderer/core/events.js`
+- `src/renderer/core/config.js`
+- `src/renderer/core/input-actions.js`
+- `src/renderer/state/issue-store.js`
+- `src/renderer/state/tree-model.js`
+- `src/renderer/state/load-controller.js`
+- `src/renderer/components/toolbar.js`
+- `src/renderer/components/tree-view.js`
+- `src/renderer/components/splitter.js`
+- `src/renderer/components/issue-accordion.js`
+- `src/renderer/components/loading-overlay.js`
+- `src/renderer/components/settings-dialog.js`
+- `src/renderer/components/empty-state.js`
+- `src/renderer/viewport/viewport.js`
+- `src/renderer/viewport/scene-setup.js`
+- `src/renderer/viewport/render-scheduler.js`
+- `src/renderer/viewport/model-loader.js`
+- `src/renderer/viewport/framing.js`
+- `src/renderer/viewport/dispose.js`
+- `tests/unit/renderer/*.test.js`
+
+DO NOT edit `src/main/**`, `src/preload/**`, `resources/**`, `scripts/**`, `tests/unit/main/**`, `tests/unit/shared/**`, `tests/integration/**`, `tests/python/**`, `package.json`, `tsconfig.json`, `config/*`, `src/shared/*`, or `docs/*`. Another agent (Claude Opus) is building the backend in parallel right now!
+
+## Exact Environment & Protocol Contract
+- Plain JS ES modules (NO bundler, NO React, NO new npm packages), type-checked via `tsc --noEmit` using JSDoc annotations.
+- App is served from `app://bundle/`:
+  - `/` → `src/renderer/`
+  - `/shared/` → `src/shared/`
+  - `/config/` → `config/`
+  - `/vendor/three/build/` → `node_modules/three/build/`
+  - `/vendor/three/addons/` → `node_modules/three/examples/jsm/`
+- In `src/renderer/index.html`:
+  - Include an `<script type="importmap">` mapping `"three"` to `"/vendor/three/build/three.module.js"` and `"three/addons/"` to `"/vendor/three/addons/"`.
+  - Strict CSP `<meta http-equiv="Content-Security-Policy" ...>`:
+    `default-src 'none'; script-src 'self' 'sha256-<EXACT_IMPORTMAP_HASH>'; style-src 'self'; img-src 'self' asset: data: blob:; connect-src 'self' asset: data: blob:; base-uri 'none'; form-action 'none'; object-src 'none'`
+    (NO `wasm-unsafe-eval`, NO `unsafe-inline` scripts/styles!). Compute the exact SHA-256 base64 hash of the importmap script text content (verify with `tests/unit/renderer/csp-hash.test.js`!).
+- Load configs at startup via `fetch('/config/app.json')`, `fetch('/config/viewport.json')`, `fetch('/config/input-actions.json')`, `fetch('/config/issue-catalog.json')` inside `src/renderer/core/config.js` (zero magic numbers!).
+- Preload API is `window.viewerApi` (see `ViewerApi` in `src/shared/contracts.js`):
+  - `pickRootFolder(): Promise<RootInfo | null>`
+  - `restoreLastRoot(): Promise<RootInfo | null>`
+  - `scanTree(): Promise<TreeScanResult>`
+  - `loadModel({ relPath, requestId }): Promise<ModelLoadResult>`
+  - `cancelLoad(requestId): Promise<void>`
+  - `releaseAsset(assetId): Promise<void>`
+  - `onLoadProgress(cb): () => void`
+  - `getBlenderStatus(): Promise<BlenderStatus>`
+  - `pickBlenderExecutable(): Promise<BlenderStatus>`
+  - `clearBlenderOverride(): Promise<BlenderStatus>`
+  - `getUiSettings(): Promise<UiSettings>`
+  - `setUiSettings(patch): Promise<UiSettings>`
+- Import shared helpers from `/shared/issue-factory.js` and `/shared/formats.js` (and types via JSDoc `import('../shared/contracts.js')`).
+  - Note: for `node --test` unit tests importing `src/renderer/**`, keep pure logic modules (`event-bus`, `issue-store`, `tree-model`, `load-controller`, `framing`, `dispose`) free of `/shared/...` absolute-URL imports (use relative paths like `../../shared/issue-factory.js` or inject `createIssue`/`sortIssues`!) so they run cleanly in both browser AND Node!
+
+## UI, UX & Accessibility Requirements
+1. **Visual design:** Clean, restrained dark charcoal desktop UI (Windows-native feel), high contrast (target WCAG 7:1 text contrast), crisp 3px focus rings, zero HTML injection (use `textContent` / DOM builders only — NEVER `innerHTML` with dynamic data).
+2. **Layout:** CSS grid with top toolbar row, left collapsible folder tree pane, draggable resizable splitter (`role="separator"`, pointer capture, arrow-key resizing, double-click reset, `aria-value*`, persists width via `setUiSettings` debounced), and right 3D viewport filling remaining space. `ResizeObserver` keeps canvas/camera sized.
+3. **Toolbar:** `Open Folder…`, `Refresh`, truncated root path (full path in `title`), `Frame`, `Reset View`, `Settings…` (Blender status/override `<dialog>` with path, version, source, `Browse…`, `Use auto-detect`, Close).
+4. **Folder tree (`tree-view.js`):** WAI-ARIA tree pattern (roving tabindex, Up/Down/Left/Right/Home/End, Enter, type-ahead), collapsible dirs, preserves expanded state on refresh, highlights active file, format text badge (`BLEND` / `GLB` / `GLTF`), single click emits `model:selected`. Empty folders are already pruned by backend (still handle empty root cleanly with `empty-state.js`).
+5. **Top-right Error Accordion (`issue-accordion.js`):**
+   - ALWAYS visible in the top-right corner of the viewport, above the loading overlay.
+   - Clean (0 issues): shows exact text **`No issues`**, `aria-expanded="false"`, `aria-disabled="true"` (not expandable).
+   - 1 issue: **`1 issue`**; N issues: **`N issues`** (with subtle severity summary counts).
+   - Collapsed by default on successful loads; **auto-expands on fatal load failures**.
+   - Sorted errors → warnings → info. Each item shows severity icon + text, message, optional count badge, optional `<details>` for `detail`/`resource`, and optional action button (`open-blender-settings` → opens Settings dialog; `rescan` → triggers Refresh).
+   - Polite `aria-live` region announces issue count changes. Resets and collapses cleanly on every model switch / scene clear.
+6. **Loading overlay (`loading-overlay.js`):**
+   - Covers only the viewport (under the accordion), appears after `ui.loadingOverlayDelayMs` so cache hits don't flicker.
+   - Shows stage text (`Checking cache…`, `Starting Blender…`, `Opening file…`, `Auditing scene…`, `Exporting GLB…`, `Finalizing…`, `Loading model…`) and filename.
+   - On fatal failure, dismisses spinner and shows clear error state message pointing to the top-right issues accordion.
+7. **Load Controller (`load-controller.js`):**
+   - Monotonic generation / `requestId` UUID checks after EVERY async boundary!
+   - Rapid clicks A → B → C: aborts previous `AbortController`, calls `api.cancelLoad(prevRequestId)`, releases previous `assetId` via `api.releaseAsset(prevAssetId)` after replacing/clearing, resets `IssueStore`, disposes any stale parsed scene immediately without attaching it or publishing stale issues!
+   - Silent cancellation during intentional switches.
+8. **Three.js Viewport (`src/renderer/viewport/*`):**
+   - Persistent `WebGLRenderer`, `PerspectiveCamera`, `OrbitControls`, `RoomEnvironment` (via `PMREMGenerator`), neutral hemisphere + directional key & fill lights (NO lighting UI, NO shadow maps, NO external HDRI). All values from `config/viewport.json`.
+   - `NeutralToneMapping`, `SRGBColorSpace`, pixel ratio capped by config.
+   - Respect `prefers-reduced-motion` (disable damping if reduce).
+   - **Multi-scene `.blend` support:** When loading a model with `format === 'blend'`, attach **all** entries in `gltf.scenes` under a single root `THREE.Group`; for native `.glb`/`.gltf`, attach `gltf.scene || gltf.scenes[0]`.
+   - **Bounding-box auto-framing (`framing.js`):** Pure math computing world-space box/sphere, fitting limiting (horizontal/vertical) half-angle with `framingMargin`, deriving `near`/`far` and `OrbitControls` min/max distance from model scale, handling empty/zero-radius/tiny/huge/off-origin models gracefully (`NO_GEOMETRY` issue when empty). Saves home view for `Reset View`; `Frame` recomputes.
+   - **Render on demand (`render-scheduler.js`):** Renders on load, control change, resize, reset; stops scheduling frames when stationary.
+   - **Model loader (`model-loader.js`):** Per-load `THREE.LoadingManager`, `GLTFLoader` from `three/addons/loaders/GLTFLoader.js`, maps failed URLs to `RESOURCE_LOAD_FAILED` (or `RESOURCE_OUTSIDE_ROOT` on 403), detects unsupported required extensions (`KHR_draco_mesh_compression`, `EXT_meshopt_compression`, `KHR_texture_basisu`) and surfaces `UNSUPPORTED_EXTENSION`, handles `AbortSignal`.
+   - **Deep disposal (`dispose.js`):** Traverses scene graph using `Set`s to avoid double-dispose; disposes geometries, materials (including arrays), unique textures, closes `ImageBitmap` sources if present, disposes skeletons.
+   - **WebGL context loss/restore:** Emits `WEBGL_CONTEXT_LOST`, pauses rendering, restores environment and reloads active model on restore.
+   - Canvas has `role="img"` with accessible label naming current model.
+
+## Unit Tests (`tests/unit/renderer/*.test.js` using `node:test`)
+Write thorough unit tests covering:
+- `issue-store.test.js` (reset, stale-request ignored, dedupe/count, sort errors-first, exact `"No issues"` / singular / plural helpers)
+- `tree-model.test.js` (lookup, traversal, expansion preservation, empty handling)
+- `load-controller.test.js` (rapid A→B→C: cancels stale, releases assetId, disposes stale parsed scene, only C applied, fatal failure auto-expands accordion)
+- `framing.test.js` (cube, tall portrait, tiny 1mm, huge 10km, off-origin, empty box)
+- `dispose.test.js` (shared material/texture disposed exactly once, ImageBitmap closed, material arrays handled)
+- `csp-hash.test.js` (verifies `<script type="importmap">` SHA-256 hash matches CSP `<meta>` tag in `src/renderer/index.html`, and no `wasm-unsafe-eval` / `unsafe-inline` leaks)
+
+## Verification
+Before finishing, run:
+- `node --test "tests/unit/renderer/*.test.js"`
+- Check JSDoc types on your files with `npx tsc --noEmit` (ignore any missing-file errors strictly outside `src/renderer/**` if Claude is still writing backend files).
+
+Keep your final summary concise: list files created, test results (exact pass/fail counts), and any notes for integration.

@@ -1,0 +1,14 @@
+{
+  "rootPick": "root:pick",
+  "rootRestore": "root:restore",
+  "treeScan": "tree:scan",
+  "modelLoad": "model:load",
+  "modelCancel": "model:cancel",
+  "modelRelease": "model:release",
+  "modelProgress": "model:progress",
+  "blenderStatus": "blender:status",
+  "blenderPick": "blender:pick",
+  "blenderClearOverride": "blender:clear-override",
+  "settingsGetUi": "settings:get-ui",
+  "settingsSetUi": "settings:set-ui"
+}

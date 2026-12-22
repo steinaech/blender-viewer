@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-4baXyVKBWNrAfBOL458fqX6NxYT4oapgdytghrdQz4A='; style-src 'self'; img-src 'self' asset: data: blob:; connect-src 'self' asset: data: blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blender Viewer</title>
+  <link rel="stylesheet" href="./styles/tokens.css">
+  <link rel="stylesheet" href="./styles/app.css">
+  <script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/addons/"}}</script>
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <svg hidden aria-hidden="true" width="0" height="0">
+    <symbol id="folder" viewBox="0 0 24 24"><path d="M2 19V5h8l2 3h10v11zM2 10h20"/></symbol>
+    <symbol id="cube" viewBox="0 0 24 24"><path d="M12 2 22 7v10l-10 5-10-5V7zM2 7l10 5 10-5M12 12v10"/></symbol>
+  </svg>
+  <header aria-label="Viewer controls">
+    <button id="toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Toggle folders" title="Toggle folders"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+    <button id="open" class="primary"><svg><use href="#folder"/></svg>Open Folder…</button>
+    <button id="refresh" disabled><svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg>Refresh</button>
+    <span id="path" dir="auto">No folder open</span>
+    <button id="frame" disabled><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="3"/></svg>Frame</button>
+    <button id="reset" disabled><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>Reset View</button>
+    <button id="settings"><svg viewBox="0 0 24 24"><path d="M3 7h4m6 0h8M3 17h8m6 0h4"/><circle cx="10" cy="7" r="3"/><circle cx="14" cy="17" r="3"/></svg>Settings…</button>
+  </header>
+  <main>
+    <aside id="sidebar">
+      <h1>Models <input id="search" type="search" placeholder="Search…" aria-label="Search models" autocomplete="off" spellcheck="false" disabled> <div id="filter-wrap"><button id="filter" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="filter-menu" aria-label="Filter by file type: All" disabled>All</button><div id="filter-menu" role="group" aria-label="File types" hidden></div></div> <span id="count"></span></h1>
+      <div id="tree" role="tree" aria-label="Model folders" hidden></div>
+      <p id="tree-empty" role="status">Open a folder to browse models.</p>
+    </aside>
+    <div id="splitter" role="separator" aria-orientation="vertical" aria-controls="sidebar" aria-label="Folder pane width" tabindex="0"></div>
+    <section id="viewport" aria-label="Model viewer">
+      <canvas role="img" aria-label="Empty 3D viewport"></canvas>
+      <div id="empty" class="center">
+        <svg><use href="#cube"/></svg>
+        <h2 id="prompt">Open a folder to get started</h2>
+        <p id="hint"></p>
+      </div>
+      <div id="overlay" class="center" role="status" hidden>
+        <span class="spinner"></span><h2 id="stage"></h2><p id="filename"></p>
+      </div>
+      <div id="issues">
+        <button id="issue-toggle" aria-expanded="false" aria-disabled="true" aria-controls="issue-list">
+          <span id="issue-label" aria-live="polite" aria-atomic="true">No issues</span>
+          <span id="summary"></span>
+        </button>
+        <ul id="issue-list" hidden></ul>
+      </div>
+    </section>
+  </main>
+  <dialog aria-labelledby="dialog-title">
+    <h2 id="dialog-title">Blender settings</h2>
+    <p id="status" role="status"></p>
+    <dl><dt>Executable</dt><dd id="executable"></dd><dt>Version</dt><dd id="version"></dd><dt>Source</dt><dd id="source"></dd></dl>
+    <footer><button id="browse">Browse…</button><button id="auto">Use auto-detect</button><button class="primary" id="close">Close</button></footer>
+  </dialog>
+</body>
+</html>

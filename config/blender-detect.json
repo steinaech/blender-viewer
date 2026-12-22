@@ -1,0 +1,14 @@
+{
+  "executableName": "blender.exe",
+  "rejectedNames": ["blender-launcher.exe"],
+  "minVersion": "4.2.0",
+  "registryKeys": [
+    "HKCR\\blendfile\\shell\\open\\command"
+  ],
+  "searchGlobs": [
+    "${ProgramFiles}\\Blender Foundation\\Blender *\\blender.exe",
+    "${ProgramFiles(x86)}\\Blender Foundation\\Blender *\\blender.exe",
+    "${LOCALAPPDATA}\\Programs\\Blender Foundation\\Blender *\\blender.exe",
+    "${ProgramFiles(x86)}\\Steam\\steamapps\\common\\Blender\\blender.exe"
+  ]
+}

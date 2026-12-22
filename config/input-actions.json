@@ -1,0 +1,6 @@
+{
+  "frameModel": ["f", "F"],
+  "resetView": ["Home"],
+  "refreshTree": ["F5"],
+  "toggleIssues": ["i", "I"]
+}

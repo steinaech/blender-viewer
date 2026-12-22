@@ -1,0 +1,89 @@
+You are implementing the **backend, Electron shell, headless Blender 5.3 pipeline, preload bridge, dev script, and backend/integration tests** for `E:\Projects\blender-viewer`.
+
+Read these files first:
+- `E:\Projects\blender-viewer\SPEC.md`
+- `E:\Projects\blender-viewer\plans\final-plan.md`
+- `E:\Projects\blender-viewer\docs\ARCHITECTURE.md`
+- `E:\Projects\blender-viewer\package.json`
+- `E:\Projects\blender-viewer\tsconfig.json`
+- All files in `config/*.json`, `resources/blender/exporter-options.json`, and `src/shared/*`.
+
+## Strict File Ownership (DO NOT touch frontend files or shared/config files!)
+You OWN and may create/edit ONLY:
+- `resources/blender/export_glb.py`
+- `resources/blender/export_support.py`
+- `src/main/**`
+- `src/preload/preload.cjs`
+- `scripts/dev.mjs`
+- `tests/helpers/**`
+- `tests/unit/shared/**`
+- `tests/unit/main/**`
+- `tests/python/test_export_support.py`
+- `tests/fixtures/build_fixtures.py`
+- `tests/integration/blender-conversion.test.js`
+- `tests/integration/model-resolver.test.js`
+
+DO NOT edit `src/renderer/**`, `tests/unit/renderer/**`, `package.json`, `tsconfig.json`, `config/*`, `resources/blender/exporter-options.json`, `src/shared/*`, or `docs/*`. Another agent (Codex Astra) is building `src/renderer/**` and `tests/unit/renderer/**` in parallel right now!
+
+## Architecture & Exact Requirements
+1. **Language & style:** Plain JS ESM (`"type": "module"` in `package.json`) with clean JSDoc types checked by `tsc --noEmit` (except `src/preload/preload.cjs` which is CJS for `sandbox: true`). Pure-Node built-ins only — NO new npm packages.
+2. **Preload (`src/preload/preload.cjs`):**
+   - Exposes `window.viewerApi` matching `ViewerApi` in `src/shared/contracts.js` exactly:
+     - `pickRootFolder()`
+     - `restoreLastRoot()`
+     - `scanTree()`
+     - `loadModel({ relPath, requestId })`
+     - `cancelLoad(requestId)`
+     - `releaseAsset(assetId)`
+     - `onLoadProgress(cb)` (returns unsubscribe function)
+     - `getBlenderStatus()`
+     - `pickBlenderExecutable()`
+     - `clearBlenderOverride()`
+     - `getUiSettings()`
+     - `setUiSettings(patch)`
+   - Inlines channel names matching `src/shared/ipc-channels.json` verbatim. Add a unit test (`tests/unit/shared/ipc-contract.test.js`) asserting exact parity!
+3. **Protocols (`app://bundle/` and `asset://<token>/`):**
+   - Registered as privileged before `app.whenReady()` with `{ standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true }`.
+   - `app://bundle/` mount table:
+     - `/` → `src/renderer/`
+     - `/shared/` → `src/shared/`
+     - `/config/` → `config/`
+     - `/vendor/three/build/` → `node_modules/three/build/`
+     - `/vendor/three/addons/` → `node_modules/three/examples/jsm/`
+     Use `net.fetch(pathToFileURL(...))` (works inside ASAR). Set appropriate MIME types.
+   - `asset://<token>/`: per-session cryptographically random hex token (managed by `asset-registry.js`, bound to sender webContents, revoked on `releaseAsset(assetId)`, new root, or window close).
+     - Converted `.blend`: `asset://<token>/scene.glb` authorizing ONLY that single cached `.glb` file (streams file, `model/gltf-binary`, `X-Content-Type-Options: nosniff`).
+     - Native `.glb`/`.gltf`: `asset://<token>/<encoded root-relative POSIX path>` authorizing the model file AND external buffers/images referenced in the `.gltf` JSON (or `.glb` JSON chunk if any) resolved strictly inside canonical root via `safe-path.js`. Reject HTTP/HTTPS, `file:`, UNC, drive-qualified, ADS, traversal, symlink/junction escapes, and unreferenced files! Return `403` for out-of-root/blocked resources, `404` for missing/unknown token.
+     - Support `GET` and `HEAD`, stream responses (no full-file IPC copies), set `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`.
+4. **Security hardening:**
+   - `BrowserWindow` with `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`, `webSecurity: true`, `allowRunningInsecureContent: false`, `webviewTag: false`, `spellcheck: false`.
+   - Block navigation outside `app://bundle/`; deny all `setWindowOpenHandler`; deny all permission requests/checks.
+   - Validate IPC sender (`event.senderFrame.url.startsWith('app://bundle/')` and top frame) and validate every IPC argument strictly (`relPath` length/type/extension, `requestId` UUID, `assetId` format, `treePaneWidth` finite number clamped to config).
+   - `app.requestSingleInstanceLock()`.
+5. **Recursive folder scanner:**
+   - Uses async `opendir`, bounded concurrency (`config/app.json`), case-insensitive exact extension matching (`.blend`, `.glb`, `.gltf` — excludes `.blend1`, etc.), ignores `ignoredDirNames`, skips symlinks/junctions, records unreadable dirs in `skipped` + `warnings`, respects `maxDepth`/`maxFiles` (`truncated: true`), post-order prunes empty subfolders (keeping only dirs with at least one supported model descendant), natural sort (dirs first, then files).
+6. **Headless Blender 5.3 pipeline:**
+   - `blender-locator.js`: Priority order: manual override → `PATH` → `HKCR\blendfile\shell\open\command` → searchGlobs from `config/blender-detect.json` (highest version wins). Rejects `blender-launcher.exe`. Validates via `--version` (bounded timeout) against `minVersion` (`4.2.0`).
+   - `blender-runner.js`: Spawns `blender.exe --background --factory-startup --disable-autoexec --python-exit-code 9 --python <export_glb.py> -- --job <job.json>` with `shell: false`, `windowsHide: true`. Captures stdout/stderr in bounded ring buffers, parses `@@BV_PROGRESS <stage>` lines into progress callbacks, supports timeout & `AbortSignal` killing the owned process tree via `taskkill.exe /PID <pid> /T /F` (fallback `child.kill()`), cleans up temp files.
+   - `resources/blender/export_support.py`: Pure Python (no `bpy`!) helpers so `python -m unittest` can test them directly: option filtering helper, log-line parser, issue builder, GLB v2 header validator, atomic JSON report writer.
+   - `resources/blender/export_glb.py`: Uses `bpy`, loads options from job file (which comes from `resources/blender/exporter-options.json` — note `use_active_scene: false` so ALL scenes export!), validates/filters options against `bpy.ops.export_scene.gltf.get_rna_type().properties` (reporting unsupported options as `EXPORTER_OPTION_UNSUPPORTED`), emits `@@BV_PROGRESS` markers, opens mainfile with `load_ui=False`, audits missing libraries/textures/UDIM/sequences/material node issues/skipped object types/empty geometry, captures exporter logs on root & `glTF*` loggers plus stdout/stderr tee, exports GLB, validates GLB v2 header, writes report atomically in `finally` with `{reportVersion, scriptVersion, blenderVersion, status, issues, dependencies:[{path, mtimeMs, size}], droppedOptions, stats}`.
+   - `conversion-report.js`: Parses report JSON, applies `config/blender-log-filters.json` to stdout/stderr, maps issues through `config/issue-catalog.json` via `src/shared/issue-factory.js`, dedupes repeated issues by incrementing `count`, sorts errors first.
+   - `conversion-service.js`: Single concurrent export, latest request wins, cancels stale export, dedupes waiters per cache key, pins active cache keys against eviction.
+7. **Persistence & disk cache:**
+   - Settings in `app.getPath('userData')/settings.json`: `{ schemaVersion: 1, lastRootDir, blenderPathOverride, ui: { treePaneWidth }, window }`. Atomic writes with rename retries for Windows `EPERM`/`EBUSY`, corrupt-file backup & recovery, migrations array.
+   - Disk cache in `path.join(process.env.LOCALAPPDATA || app.getPath('userData'), 'Blender Viewer', 'Cache', 'v1')`: `<key>.glb` + `<key>.json` (atomic commit marker) + `tmp/`.
+   - Cache key SHA-256 over `cacheSchemaVersion`, lowercased canonical source realpath, source `mtimeMs` + `size`, exporter script hash (`export_glb.py` + `export_support.py`), `exporter-options.json` hash, and Blender exe path + `mtimeMs` + `size`.
+   - External dependency revalidation on lookup (existence, `mtimeMs`, `size` — including previously missing files that now exist!).
+   - Restores cached conversion warnings/issues on cache hit.
+   - LRU eviction respecting `maxCacheBytes` / `targetCacheBytes` / `maxEntryAgeDays` while excluding pinned active keys, plus stale `tmp/` cleanup.
+   - Graceful fallback to temp conversion + `CACHE_WRITE_FAILED` warning if cache write fails.
+8. **Dev script (`scripts/dev.mjs`)**: Watches `src/main`, `src/preload`, `src/shared`, `config`, `resources/blender` and restarts Electron on change; triggers renderer reload via `dev-reload.js` or file watch on `src/renderer`.
+
+## Verification (Run Before Finishing!)
+Run and make sure these pass:
+1. `npm run test` (your unit tests in `tests/unit/main/**` and `tests/unit/shared/**`)
+2. `npm run test:py` (Python unit tests for `export_support.py`)
+3. `npm run test:blender` (real Blender 5.3 integration tests using `tests/fixtures/build_fixtures.py` covering multi-object + packed texture, external relative texture, missing texture warning, multi-scene export, cache hit & invalidation, cancellation/no orphan process, and `model-resolver` `.gltf` relative assets + traversal 403!)
+4. Note: `tsc --noEmit` can also be run, though ignore errors strictly inside `src/renderer/**` if Codex is mid-edit.
+
+Keep your final summary concise: list files created, test results (exact pass/fail counts), and any contract quirks or issues found.

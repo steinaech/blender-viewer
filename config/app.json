@@ -1,0 +1,49 @@
+{
+  "appName": "Blender Viewer",
+  "supportedExtensions": [".blend", ".glb", ".gltf"],
+  "ignoredDirNames": [".git", "node_modules", "__pycache__", ".vscode", ".idea", "$RECYCLE.BIN", "System Volume Information"],
+  "window": {
+    "width": 1440,
+    "height": 900,
+    "minWidth": 840,
+    "minHeight": 540
+  },
+  "ui": {
+    "defaultTreePaneWidth": 280,
+    "minTreePaneWidth": 180,
+    "maxTreePaneFraction": 0.5,
+    "minViewportWidth": 360,
+    "splitterWidth": 8,
+    "splitterKeyboardStep": 24,
+    "settingsPersistDebounceMs": 250,
+    "loadingOverlayDelayMs": 120
+  },
+  "scan": {
+    "maxDepth": 32,
+    "maxFiles": 25000,
+    "concurrency": 8
+  },
+  "blender": {
+    "versionProbeTimeoutMs": 10000,
+    "conversionTimeoutMs": 300000,
+    "maxConcurrentExports": 1,
+    "stdoutBufferBytes": 65536,
+    "stderrBufferBytes": 65536,
+    "progressPrefix": "@@BV_PROGRESS "
+  },
+  "cache": {
+    "cacheSchemaVersion": 1,
+    "maxCacheBytes": 5368709120,
+    "targetCacheBytes": 4294967296,
+    "maxEntryAgeDays": 30,
+    "staleTempAgeHours": 24,
+    "renameRetryCount": 5,
+    "renameRetryDelayMs": 120
+  },
+  "diagnostics": {
+    "maxIssues": 200
+  },
+  "validation": {
+    "maxRelPathLength": 4096
+  }
+}
