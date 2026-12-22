@@ -2,6 +2,8 @@
 
 A lightweight Windows desktop viewer for browsing nested folders of `.blend`, `.glb`, and `.gltf` models with their textures intact.
 
+<img width="1719" height="1009" alt="image" src="https://github.com/user-attachments/assets/866e7667-18ee-4ca4-bcf1-86bcaf75b9d6" />
+
 ## Features (v1)
 - **Two-pane resizable layout:** recursive folder tree on the left (empty subfolders hidden) and 3D viewport on the right.
 - **Native formats:** `.glb` and `.gltf` (including relative `.bin` and texture assets) load directly.
