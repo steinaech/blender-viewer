@@ -46,7 +46,9 @@ export function createAppPaths(options) {
     sharedDir: path.join(projectRoot, 'src', 'shared'),
     configDir: path.join(projectRoot, 'config'),
     threeBuildDir: path.join(projectRoot, 'node_modules', 'three', 'build'),
-    threeAddonsDir: path.join(projectRoot, 'node_modules', 'three', 'examples', 'jsm'),
+    threeAddonsDir: options.isPackaged
+      ? path.join(projectRoot, 'vendor', 'three', 'addons')
+      : path.join(projectRoot, 'node_modules', 'three', 'examples', 'jsm'),
     preloadPath: path.join(projectRoot, 'src', 'preload', 'preload.cjs'),
     blenderScriptsDir,
     exportScriptPath: path.join(blenderScriptsDir, 'export_glb.py'),
