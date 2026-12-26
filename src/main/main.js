@@ -85,7 +85,15 @@ async function bootstrap() {
   applySecurityHardening({ allowedPrefix: APP_PREFIX });
   protocol.handle(APP_SCHEME, createAppProtocolHandler({ mounts: createMountTable(paths), fetchFile: (url) => net.fetch(url) }));
 
-  const settings = new SettingsStore({ filePath: paths.settingsPath, defaults: { treePaneWidth: appConfig.ui.defaultTreePaneWidth }, retry });
+  const settings = new SettingsStore({
+    filePath: paths.settingsPath,
+    defaults: {
+      treePaneWidth: appConfig.ui.defaultTreePaneWidth,
+      inspectorPaneWidth: appConfig.ui.defaultInspectorPaneWidth,
+      inspectorSplitRatio: appConfig.ui.defaultInspectorSplitRatio
+    },
+    retry
+  });
   await settings.load();
 
   const rootRegistry = new RootRegistry();
@@ -157,7 +165,14 @@ async function bootstrap() {
       return result.canceled ? null : result.filePaths[0] ?? null;
     },
     getMaxTreePaneWidth: () => Math.floor(screen.getPrimaryDisplay().workAreaSize.width * appConfig.ui.maxTreePaneFraction),
-    limits: { maxRelPathLength: appConfig.validation.maxRelPathLength, minTreePaneWidth: appConfig.ui.minTreePaneWidth },
+    getMaxInspectorPaneWidth: () => Math.floor(screen.getPrimaryDisplay().workAreaSize.width * appConfig.ui.maxInspectorPaneFraction),
+    limits: {
+      maxRelPathLength: appConfig.validation.maxRelPathLength,
+      minTreePaneWidth: appConfig.ui.minTreePaneWidth,
+      minInspectorPaneWidth: appConfig.ui.minInspectorPaneWidth,
+      minInspectorSplitRatio: appConfig.ui.minInspectorSplitRatio,
+      maxInspectorSplitRatio: appConfig.ui.maxInspectorSplitRatio
+    },
     consumeInitialRootDir: () => {
       const next = pendingRootDir;
       pendingRootDir = null;

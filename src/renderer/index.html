@@ -14,6 +14,8 @@
   <svg hidden aria-hidden="true" width="0" height="0">
     <symbol id="folder" viewBox="0 0 24 24"><path d="M2 19V5h8l2 3h10v11zM2 10h20"/></symbol>
     <symbol id="cube" viewBox="0 0 24 24"><path d="M12 2 22 7v10l-10 5-10-5V7zM2 7l10 5 10-5M12 12v10"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
+    <symbol id="camera" viewBox="0 0 24 24"><path d="M2 7h13v10H2zM15 10l7-3v10l-7-3"/></symbol>
   </svg>
   <header aria-label="Viewer controls">
     <button id="toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Toggle folders" title="Toggle folders"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
@@ -22,7 +24,9 @@
     <span id="path" dir="auto">No folder open</span>
     <button id="frame" disabled><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="3"/></svg>Frame</button>
     <button id="reset" disabled><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>Reset View</button>
+    <button id="wireframe" aria-pressed="false" title="Toggle wireframe" disabled><svg viewBox="0 0 24 24"><path d="M12 2 22 7v10l-10 5-10-5V7z"/><path d="M2 7l10 5 10-5M12 12v10M2 7l20 10M22 7 2 17"/></svg>Wireframe</button>
     <button id="settings"><svg viewBox="0 0 24 24"><path d="M3 7h4m6 0h8M3 17h8m6 0h4"/><circle cx="10" cy="7" r="3"/><circle cx="14" cy="17" r="3"/></svg>Settings…</button>
+    <button id="toggle-inspector" aria-controls="inspector" aria-expanded="true" aria-label="Toggle inspector" title="Toggle inspector"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
   </header>
   <main>
     <aside id="sidebar">
@@ -41,6 +45,9 @@
       <div id="overlay" class="center" role="status" hidden>
         <span class="spinner"></span><h2 id="stage"></h2><p id="filename"></p>
       </div>
+    </section>
+    <div id="inspector-splitter" class="splitter-v" role="separator" aria-orientation="vertical" aria-controls="inspector" aria-label="Inspector pane width" tabindex="0"></div>
+    <aside id="inspector" aria-label="Model inspector">
       <div id="issues">
         <button id="issue-toggle" aria-expanded="false" aria-disabled="true" aria-controls="issue-list">
           <span id="issue-label" aria-live="polite" aria-atomic="true">No issues</span>
@@ -48,7 +55,20 @@
         </button>
         <ul id="issue-list" hidden></ul>
       </div>
-    </section>
+      <div id="inspector-body">
+        <section id="inspector-top" aria-label="Scene objects">
+          <h1>Scene <span id="object-count"></span></h1>
+          <div id="object-tree" role="tree" aria-label="Model objects" hidden></div>
+          <p id="object-tree-empty" role="status">Select a model to inspect its objects.</p>
+        </section>
+        <div id="inspector-split-y" role="separator" aria-orientation="horizontal" aria-controls="inspector-top inspector-bottom" aria-label="Objects and materials split" tabindex="0"></div>
+        <section id="inspector-bottom" aria-label="Assigned materials">
+          <h1>Materials <span id="material-count"></span></h1>
+          <div id="material-list" hidden></div>
+          <p id="material-empty" role="status">Select an object to view its materials.</p>
+        </section>
+      </div>
+    </aside>
   </main>
   <dialog aria-labelledby="dialog-title">
     <h2 id="dialog-title">Blender settings</h2>

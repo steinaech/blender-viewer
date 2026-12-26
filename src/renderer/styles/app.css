@@ -8,14 +8,18 @@ header { padding: 10px 14px; border-bottom: 1px solid var(--line); min-width: 0;
 button { background: transparent; color: inherit; font: inherit; font-weight: 500; white-space: nowrap; border: 1px solid transparent; border-radius: var(--radius); padding: 6px 10px; cursor: pointer }
 button:enabled:not([aria-disabled=true]):hover, [role=treeitem]:hover { background: var(--hover) }
 button:disabled { opacity: .55; cursor: default }
+button[aria-pressed=true] { color: #101c26; background: var(--accent); border-color: var(--accent) }
+button[aria-pressed=true]:enabled:hover { background: #c4e6ff }
 button.primary { color: #101c26; background: var(--accent); font-weight: 600 }
 button.primary:enabled:not([aria-disabled=true]):hover { background: #c4e6ff }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 1px }
 .primary:focus-visible { outline-offset: 2px }
 #path, .name, #filename { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 #path { flex: 1; min-width: 0; margin: 0 16px; color: var(--muted); user-select: text }
-main { display: grid; grid-template-columns: var(--pane, 280px) var(--split, 8px) minmax(0,1fr); grid-template-rows: minmax(0,1fr); min-width: 0; min-height: 0; overflow: hidden }
-main.collapsed { grid-template-columns: minmax(0,1fr) }
+main { display: grid; grid-template-columns: var(--pane, 280px) var(--split, 8px) minmax(0,1fr) var(--split, 8px) var(--inspector-pane, 280px); grid-template-rows: minmax(0,1fr); min-width: 0; min-height: 0; overflow: hidden }
+main.collapsed { grid-template-columns: minmax(0,1fr) var(--split, 8px) var(--inspector-pane, 280px) }
+main.inspector-collapsed { grid-template-columns: var(--pane, 280px) var(--split, 8px) minmax(0,1fr) }
+main.collapsed.inspector-collapsed { grid-template-columns: minmax(0,1fr) }
 aside { min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column }
 h1 { margin: 0; padding: 14px 16px; font-size: 14px; justify-content: space-between; flex: none }
 #search { flex: 1 1 0; min-width: 0; padding: 3px 8px; font: inherit; font-weight: 400; font-size: 13px; color: var(--text); background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius); user-select: text }
@@ -31,11 +35,11 @@ h1 { margin: 0; padding: 14px 16px; font-size: 14px; justify-content: space-betw
 .filter-option input { margin: 0; accent-color: var(--accent); cursor: pointer }
 .filter-count { margin-left: auto; color: var(--muted); font-size: 12px }
 .filter-all { margin-top: 4px; padding: 4px 8px; justify-content: center; font-size: 12px; border-top: 1px solid var(--line); border-radius: 0 0 var(--radius) var(--radius); color: var(--accent) }
-#count, p, dt, #summary { color: var(--muted); font-weight: 400 }
-#tree-empty { margin: 0 16px }
-#tree { flex: 1 1 0; min-width: 0; min-height: 0; overflow: auto; padding: 0 4px 8px; scrollbar-gutter: stable; scrollbar-width: thin }
+#count, #object-count, #material-count, p, dt, #summary { color: var(--muted); font-weight: 400 }
+#tree-empty, #object-tree-empty, #material-empty { margin: 0 16px }
+#tree, #object-tree { flex: 1 1 0; min-width: 0; min-height: 0; overflow: auto; padding: 0 4px 8px; scrollbar-gutter: stable; scrollbar-width: thin }
 [role=treeitem] { cursor: pointer; padding: 6px 8px 6px calc(8px + var(--depth) * 16px); min-width: calc(148px + var(--depth) * 16px); border-radius: var(--radius); min-height: 35px }
-[role=treeitem]:focus-visible, #splitter:focus-visible { outline-offset: -3px }
+[role=treeitem]:focus-visible, #splitter:focus-visible, #inspector-splitter:focus-visible, #inspector-split-y:focus-visible { outline-offset: -3px }
 [role=treeitem][aria-selected=true] { background: var(--selected); box-shadow: inset 3px 0 var(--accent) }
 [role=treeitem] svg { color: var(--muted); width: 16px }
 [role=treeitem][aria-expanded] svg { color: var(--warning) }
@@ -43,8 +47,25 @@ h1 { margin: 0; padding: 14px 16px; font-size: 14px; justify-content: space-betw
 [role=treeitem][aria-expanded]::before, #issue-toggle[aria-disabled=false]::after { content: ''; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); width: 6px; height: 6px }
 [role=treeitem][aria-expanded=true]::before { transform: rotate(45deg) }
 .badge { margin-left: auto; border: 1px solid var(--line); padding: 0 5px; color: var(--text); font-size: 11px; font-weight: 600; border-radius: 4px }
-#splitter { cursor: col-resize; touch-action: none; background: linear-gradient(90deg,transparent 40%,var(--line) 40% 60%,transparent 60%) }
-#splitter:hover, #splitter:active { background: var(--accent) }
+#splitter, #inspector-splitter { cursor: col-resize; touch-action: none; background: linear-gradient(90deg,transparent 40%,var(--line) 40% 60%,transparent 60%) }
+#splitter:hover, #splitter:active, #inspector-splitter:hover, #inspector-splitter:active, #inspector-split-y:hover, #inspector-split-y:active { background: var(--accent) }
+#inspector-body { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden }
+#inspector-top { flex: none; min-height: 0; display: flex; flex-direction: column; overflow: hidden }
+#inspector-bottom { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden }
+#inspector-split-y { flex: none; height: var(--split, 8px); cursor: row-resize; touch-action: none; background: linear-gradient(180deg,transparent 40%,var(--line) 40% 60%,transparent 60%) }
+#object-tree .badge { font-size: 10px; color: var(--muted); font-weight: 500 }
+#object-tree .name + .badge { margin-left: auto }
+#material-list { flex: 1 1 0; min-height: 0; overflow: auto; padding: 0 12px 12px; display: flex; flex-direction: column; gap: 8px; scrollbar-gutter: stable; scrollbar-width: thin; user-select: text }
+.material-card { border: 1px solid var(--line); background: var(--raised); border-radius: var(--radius); padding: 10px; display: flex; flex-direction: column; gap: 8px }
+.material-header { display: flex; align-items: center; gap: 8px; min-width: 0 }
+.material-header .name { flex: 1; min-width: 0; font-weight: 600; font-size: 13px }
+.material-header .badge { margin-left: 0 }
+.mat-swatch { width: 14px; height: 14px; flex: none; border-radius: 3px; border: 1px solid var(--line) }
+.mat-type { color: var(--muted); font-size: 10px }
+.mat-props { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 12px }
+.mat-prop { display: contents }
+.mat-textures { display: flex; flex-wrap: wrap; gap: 4px }
+.tex-pill { font-size: 11px; color: var(--accent); background: #1d2b38; border: 1px solid #304960; border-radius: 4px; padding: 1px 6px }
 #viewport { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--background) }
 canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100% }
 .center { position: absolute; inset: 0; display: grid; justify-items: center; align-content: center; text-align: center; padding: 24px; pointer-events: none }
@@ -56,15 +77,15 @@ h2 { font-size: 19px; font-weight: 600; margin: 0 }
 @keyframes spin { to { transform: rotate(1turn) } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none } }
 .failed .spinner { display: none }
-#issues { position: absolute; top: 16px; right: 16px; max-width: min(420px, 92%); max-height: calc(100% - 32px); display: flex; flex-direction: column; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; box-shadow: var(--shadow) }
-#issue-toggle { justify-content: space-between; padding: 8px 14px; gap: 12px; flex-wrap: wrap }
+#issues { flex: none; max-height: 45%; display: flex; flex-direction: column; border-bottom: 1px solid var(--line); background: var(--panel) }
+#issue-toggle { justify-content: space-between; padding: 10px 16px; gap: 12px; flex-wrap: wrap; border-radius: 0 }
 #issue-toggle[aria-disabled=true] { cursor: default; color: var(--muted) }
 #issue-toggle[aria-disabled=true]::before { content: '✓'; color: #96e9be }
 #summary:empty { display: none }
 #summary { font-size: 12px; white-space: normal }
 #issue-toggle[aria-disabled=false]::after { transform: rotate(45deg) }
 #issue-toggle[aria-expanded=true]::after { transform: rotate(225deg) }
-#issue-list { margin: 0; padding: 0; list-style: none; overflow: auto; user-select: text; width: 420px; max-width: 100%; overflow-wrap: anywhere }
+#issue-list { margin: 0; padding: 0; list-style: none; overflow: auto; user-select: text; max-width: 100%; overflow-wrap: anywhere }
 li { border-top: 1px solid var(--line); padding: 12px 16px }
 li strong { text-transform: capitalize; color: var(--accent) }
 li.error strong { color: var(--error) }

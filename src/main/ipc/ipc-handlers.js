@@ -22,7 +22,14 @@ import { validateAssetId, validateLoadRequest, validateRequestId, validateUiPatc
  * @property {(window: unknown) => Promise<string | null>} pickDirectory
  * @property {(window: unknown) => Promise<string | null>} pickExecutable
  * @property {() => number} getMaxTreePaneWidth
- * @property {{ maxRelPathLength: number, minTreePaneWidth: number }} limits
+ * @property {() => number} [getMaxInspectorPaneWidth]
+ * @property {{
+ *   maxRelPathLength: number,
+ *   minTreePaneWidth: number,
+ *   minInspectorPaneWidth?: number,
+ *   minInspectorSplitRatio?: number,
+ *   maxInspectorSplitRatio?: number
+ * }} limits
  * @property {() => string | null} [consumeInitialRootDir]
  */
 
@@ -31,7 +38,14 @@ import { validateAssetId, validateLoadRequest, validateRequestId, validateUiPatc
  * @param {HandlerDeps} deps
  */
 export function createIpcHandlers(deps) {
-  const uiSettings = () => ({ treePaneWidth: deps.settings.get().ui.treePaneWidth });
+  const uiSettings = () => {
+    const ui = deps.settings.get().ui;
+    return {
+      treePaneWidth: ui.treePaneWidth,
+      inspectorPaneWidth: ui.inspectorPaneWidth,
+      inspectorSplitRatio: ui.inspectorSplitRatio
+    };
+  };
 
   /**
    * Main-process helper to activate and persist a folder path (e.g. from CLI launch args).
@@ -152,13 +166,17 @@ export function createIpcHandlers(deps) {
     async settingsSetUi(_ctx, patch) {
       const valid = validateUiPatch(patch, {
         minTreePaneWidth: deps.limits.minTreePaneWidth,
-        maxTreePaneWidth: deps.getMaxTreePaneWidth()
+        maxTreePaneWidth: deps.getMaxTreePaneWidth(),
+        minInspectorPaneWidth: deps.limits.minInspectorPaneWidth,
+        maxInspectorPaneWidth: deps.getMaxInspectorPaneWidth?.() ?? deps.getMaxTreePaneWidth(),
+        minInspectorSplitRatio: deps.limits.minInspectorSplitRatio,
+        maxInspectorSplitRatio: deps.limits.maxInspectorSplitRatio
       });
-      if (valid.treePaneWidth !== undefined) {
-        await deps.settings.update((draft) => {
-          draft.ui.treePaneWidth = /** @type {number} */ (valid.treePaneWidth);
-        });
-      }
+      await deps.settings.update((draft) => {
+        if (valid.treePaneWidth !== undefined) draft.ui.treePaneWidth = valid.treePaneWidth;
+        if (valid.inspectorPaneWidth !== undefined) draft.ui.inspectorPaneWidth = valid.inspectorPaneWidth;
+        if (valid.inspectorSplitRatio !== undefined) draft.ui.inspectorSplitRatio = valid.inspectorSplitRatio;
+      });
       return uiSettings();
     }
   };

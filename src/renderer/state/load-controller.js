@@ -56,6 +56,7 @@ export class LoadController {
     this.#replace(null);
     if (!keepPath) this.path = null;
     this.bus.emit(events.cleared);
+    this.bus.emit(events.scene, null);
     if (this.#lost) {
       this.report([createIssue(this.catalog, 'WEBGL_CONTEXT_LOST', 'Graphics context lost. Waiting for recovery…')], true);
     }
@@ -78,6 +79,7 @@ export class LoadController {
       job.pending = false;
       this.#release(job);
       this.store.add(requestId, issues, true);
+      this.bus.emit(events.scene, null);
       this.bus.emit(events.failed, relPath);
     };
     try {
@@ -112,6 +114,7 @@ export class LoadController {
       }
       job.pending = false;
       this.store.add(requestId, hasGeometry === false ? [createIssue(this.catalog, 'NO_GEOMETRY', '')] : [], false);
+      this.bus.emit(events.scene, model);
       this.bus.emit(events.ready, relPath);
     } catch (error) {
       if (active()) fail([createIssue(this.catalog, error.code === 'UNSUPPORTED_EXTENSION'

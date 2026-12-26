@@ -8,6 +8,7 @@ import { createIssue } from '../shared/issue-factory.js';
 import { toolbar } from './components/toolbar.js';
 import { treeView } from './components/tree-view.js';
 import { splitter } from './components/splitter.js';
+import { inspector } from './components/inspector.js';
 import { issueAccordion } from './components/issue-accordion.js';
 import { loadingOverlay } from './components/loading-overlay.js';
 import { emptyState } from './components/empty-state.js';
@@ -19,7 +20,11 @@ import { disposeModel } from './viewport/dispose.js';
 /** @param {import('../shared/contracts.js').ViewerApi} api */
 async function start(api) {
   const { app, viewport: config, catalog, actions } = await loadConfig();
-  const settings = await api.getUiSettings().catch(() => ({ treePaneWidth: app.ui.defaultTreePaneWidth }));
+  const settings = await api.getUiSettings().catch(() => ({
+    treePaneWidth: app.ui.defaultTreePaneWidth,
+    inspectorPaneWidth: app.ui.defaultInspectorPaneWidth,
+    inspectorSplitRatio: app.ui.defaultInspectorSplitRatio
+  }));
   const bus = new EventBus();
   const store = new IssueStore(bus, app.diagnostics.maxIssues);
   document.documentElement.style.setProperty('--background', config.background);
@@ -28,6 +33,7 @@ async function start(api) {
   emptyState(bus);
   treeView(bus);
   splitter(bus, app.ui, api, settings.treePaneWidth);
+  inspector(bus, app.ui, api, settings);
   issueAccordion(bus, actions.toggleIssues[0]);
   loadingOverlay(bus, app.ui.loadingOverlayDelayMs);
   settingsDialog(bus, api);

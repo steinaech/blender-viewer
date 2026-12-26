@@ -1,3 +1,4 @@
+import { Group, InstancedMesh, Mesh, MeshBasicMaterial, SkinnedMesh } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { events } from '../core/events.js';
 import { setupScene } from './scene-setup.js';
@@ -23,9 +24,68 @@ export function createViewport(canvas, config, bus) {
     device.render(scene, view);
   });
   controls.addEventListener('change', scheduler.invalidate);
+  const wireframeGroup = new Group();
+  wireframeGroup.name = '__wireframe_overlay__';
+  const wireMaterial = new MeshBasicMaterial({
+    color: 0x99d3ff,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.72,
+    depthTest: true,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1
+  });
+  scene.add(wireframeGroup);
   let model, home;
+  let selectedObject = null;
+  let wireframeEnabled = false;
   let atHome = true;
   controls.addEventListener('start', () => { atHome = false; });
+
+  function clearWireframe() {
+    // Shared model geometries are owned and disposed by the model, not the overlay.
+    wireframeGroup.clear();
+  }
+
+  function updateWireframe() {
+    clearWireframe();
+    if (!wireframeEnabled || !model) {
+      scheduler.invalidate();
+      return;
+    }
+    const target = selectedObject ?? model.root;
+    target.updateWorldMatrix(true, true);
+    target.traverse((obj) => {
+      if (!obj.isMesh || !obj.geometry || obj.visible === false) return;
+      let overlay;
+      if (obj.isSkinnedMesh) {
+        overlay = new SkinnedMesh(obj.geometry, wireMaterial);
+        overlay.bind(obj.skeleton, obj.bindMatrix);
+      } else if (obj.isInstancedMesh) {
+        overlay = new InstancedMesh(obj.geometry, wireMaterial, obj.count);
+        overlay.instanceMatrix.copy(obj.instanceMatrix);
+      } else {
+        overlay = new Mesh(obj.geometry, wireMaterial);
+      }
+      overlay.matrixAutoUpdate = false;
+      overlay.matrix.copy(obj.matrixWorld);
+      overlay.matrixWorldNeedsUpdate = true;
+      overlay.frustumCulled = false;
+      wireframeGroup.add(overlay);
+    });
+    scheduler.invalidate();
+  }
+
+  bus.on(events.objectSelected, (obj) => {
+    selectedObject = obj ?? null;
+    updateWireframe();
+  });
+  bus.on(events.toggleWireframe, () => {
+    wireframeEnabled = !wireframeEnabled;
+    bus.emit(events.wireframeChanged, wireframeEnabled);
+    updateWireframe();
+  });
 
   function position(box, direction) {
     // Flush residual pan and rotation before moving to a different scale.
@@ -81,6 +141,8 @@ export function createViewport(canvas, config, bus) {
   });
 
   function clear() {
+    clearWireframe();
+    selectedObject = null;
     if (model) {
       scene.remove(model.root);
       disposeModel(model);
@@ -96,7 +158,9 @@ export function createViewport(canvas, config, bus) {
       home = worldBounds(next.root);
       const visible = reset();
       model = next;
+      selectedObject = null;
       scene.add(model.root);
+      updateWireframe();
       canvas.setAttribute('aria-label', '3D view of ' + path);
       return visible;
     },
@@ -106,6 +170,8 @@ export function createViewport(canvas, config, bus) {
       reduced.removeEventListener('change', motion);
       controls.dispose();
       clear();
+      scene.remove(wireframeGroup);
+      wireMaterial.dispose();
       setup.dispose();
     }
   };

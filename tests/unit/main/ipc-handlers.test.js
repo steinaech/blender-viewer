@@ -122,12 +122,19 @@ test('blender override pick validates before persisting; clear resets', async ()
 test('UI settings round trip with clamping', async () => {
   const s = await setup();
   try {
-    assert.deepEqual(await s.handlers.settingsGetUi(), { treePaneWidth: 280 });
-    assert.deepEqual(await s.handlers.settingsSetUi(s.ctx, { treePaneWidth: 5000 }), { treePaneWidth: 800 });
-    assert.deepEqual(await s.handlers.settingsSetUi(s.ctx, { treePaneWidth: 10 }), { treePaneWidth: APP_CONFIG.ui.minTreePaneWidth });
+    assert.deepEqual(await s.handlers.settingsGetUi(), { treePaneWidth: 280, inspectorPaneWidth: 280, inspectorSplitRatio: 0.5 });
+    assert.deepEqual(await s.handlers.settingsSetUi(s.ctx, { treePaneWidth: 5000 }), { treePaneWidth: 800, inspectorPaneWidth: 280, inspectorSplitRatio: 0.5 });
+    assert.deepEqual(await s.handlers.settingsSetUi(s.ctx, { treePaneWidth: 10 }), { treePaneWidth: APP_CONFIG.ui.minTreePaneWidth, inspectorPaneWidth: 280, inspectorSplitRatio: 0.5 });
+    assert.deepEqual(await s.handlers.settingsSetUi(s.ctx, { inspectorPaneWidth: 400, inspectorSplitRatio: 0.7 }), {
+      treePaneWidth: APP_CONFIG.ui.minTreePaneWidth,
+      inspectorPaneWidth: 400,
+      inspectorSplitRatio: 0.7
+    });
     await assert.rejects(s.handlers.settingsSetUi(s.ctx, { treePaneWidth: Number.NaN }), ValidationError);
     const saved = JSON.parse(await fs.readFile(path.join(s.tmp.dir, 'settings.json'), 'utf8'));
     assert.equal(saved.ui.treePaneWidth, APP_CONFIG.ui.minTreePaneWidth);
+    assert.equal(saved.ui.inspectorPaneWidth, 400);
+    assert.equal(saved.ui.inspectorSplitRatio, 0.7);
   } finally {
     await s.tmp.cleanup();
   }

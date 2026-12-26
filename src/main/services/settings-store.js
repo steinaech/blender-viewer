@@ -17,7 +17,7 @@ import { CURRENT_SETTINGS_VERSION, migrateSettings } from './settings-migrations
  * @property {number} schemaVersion
  * @property {string | null} lastRootDir
  * @property {string | null} blenderPathOverride
- * @property {{ treePaneWidth: number }} ui
+ * @property {{ treePaneWidth: number, inspectorPaneWidth: number, inspectorSplitRatio: number }} ui
  * @property {WindowState | null} window
  */
 
@@ -34,7 +34,7 @@ const isFiniteNumber = (value) => typeof value === 'number' && Number.isFinite(v
  */
 export class SettingsStore {
   /**
-   * @param {{ filePath: string, defaults: { treePaneWidth: number }, retry: import('../util/atomic-write.js').RetryOptions, now?: () => number }} options
+   * @param {{ filePath: string, defaults: { treePaneWidth: number, inspectorPaneWidth?: number, inspectorSplitRatio?: number }, retry: import('../util/atomic-write.js').RetryOptions, now?: () => number }} options
    */
   constructor(options) {
     this.filePath = options.filePath;
@@ -55,7 +55,11 @@ export class SettingsStore {
       schemaVersion: CURRENT_SETTINGS_VERSION,
       lastRootDir: null,
       blenderPathOverride: null,
-      ui: { treePaneWidth: this.defaults.treePaneWidth },
+      ui: {
+        treePaneWidth: this.defaults.treePaneWidth,
+        inspectorPaneWidth: this.defaults.inspectorPaneWidth ?? 280,
+        inspectorSplitRatio: this.defaults.inspectorSplitRatio ?? 0.5
+      },
       window: null
     };
   }
@@ -80,7 +84,11 @@ export class SettingsStore {
       schemaVersion: CURRENT_SETTINGS_VERSION,
       lastRootDir: typeof raw.lastRootDir === 'string' && raw.lastRootDir ? raw.lastRootDir : null,
       blenderPathOverride: typeof raw.blenderPathOverride === 'string' && raw.blenderPathOverride ? raw.blenderPathOverride : null,
-      ui: { treePaneWidth: isFiniteNumber(raw.ui?.treePaneWidth) ? raw.ui.treePaneWidth : base.ui.treePaneWidth },
+      ui: {
+        treePaneWidth: isFiniteNumber(raw.ui?.treePaneWidth) ? raw.ui.treePaneWidth : base.ui.treePaneWidth,
+        inspectorPaneWidth: isFiniteNumber(raw.ui?.inspectorPaneWidth) ? raw.ui.inspectorPaneWidth : base.ui.inspectorPaneWidth,
+        inspectorSplitRatio: isFiniteNumber(raw.ui?.inspectorSplitRatio) ? raw.ui.inspectorSplitRatio : base.ui.inspectorSplitRatio
+      },
       window
     };
   }

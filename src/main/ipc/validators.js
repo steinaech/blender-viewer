@@ -75,21 +75,41 @@ export function validateLoadRequest(value, limits) {
 }
 
 /**
- * Validates a UI settings patch. Only `treePaneWidth` is allowed; it must be a
- * finite number and is clamped to [minTreePaneWidth, maxTreePaneWidth].
+ * Validates a UI settings patch. Known numeric settings are checked for finiteness
+ * and clamped to their configured bounds.
  * @param {unknown} value
- * @param {{ minTreePaneWidth: number, maxTreePaneWidth: number }} limits
- * @returns {{ treePaneWidth?: number }}
+ * @param {{
+ *   minTreePaneWidth: number,
+ *   maxTreePaneWidth: number,
+ *   minInspectorPaneWidth?: number,
+ *   maxInspectorPaneWidth?: number,
+ *   minInspectorSplitRatio?: number,
+ *   maxInspectorSplitRatio?: number
+ * }} limits
+ * @returns {{ treePaneWidth?: number, inspectorPaneWidth?: number, inspectorSplitRatio?: number }}
  */
 export function validateUiPatch(value, limits) {
   if (!isPlainObject(value)) throw new ValidationError('settings patch must be an object');
-  /** @type {{ treePaneWidth?: number }} */
+  /** @type {{ treePaneWidth?: number, inspectorPaneWidth?: number, inspectorSplitRatio?: number }} */
   const patch = {};
   for (const [key, entry] of Object.entries(value)) {
-    if (key !== 'treePaneWidth') throw new ValidationError(`Unknown UI setting: ${key}`);
-    if (typeof entry !== 'number' || !Number.isFinite(entry)) throw new ValidationError('treePaneWidth must be a finite number');
-    const max = Math.max(limits.minTreePaneWidth, limits.maxTreePaneWidth);
-    patch.treePaneWidth = Math.round(Math.min(max, Math.max(limits.minTreePaneWidth, entry)));
+    if (key === 'treePaneWidth') {
+      if (typeof entry !== 'number' || !Number.isFinite(entry)) throw new ValidationError('treePaneWidth must be a finite number');
+      const max = Math.max(limits.minTreePaneWidth, limits.maxTreePaneWidth);
+      patch.treePaneWidth = Math.round(Math.min(max, Math.max(limits.minTreePaneWidth, entry)));
+    } else if (key === 'inspectorPaneWidth') {
+      if (typeof entry !== 'number' || !Number.isFinite(entry)) throw new ValidationError('inspectorPaneWidth must be a finite number');
+      const min = limits.minInspectorPaneWidth ?? limits.minTreePaneWidth;
+      const max = Math.max(min, limits.maxInspectorPaneWidth ?? limits.maxTreePaneWidth);
+      patch.inspectorPaneWidth = Math.round(Math.min(max, Math.max(min, entry)));
+    } else if (key === 'inspectorSplitRatio') {
+      if (typeof entry !== 'number' || !Number.isFinite(entry)) throw new ValidationError('inspectorSplitRatio must be a finite number');
+      const min = limits.minInspectorSplitRatio ?? 0.15;
+      const max = Math.max(min, limits.maxInspectorSplitRatio ?? 0.85);
+      patch.inspectorSplitRatio = Math.min(max, Math.max(min, entry));
+    } else {
+      throw new ValidationError(`Unknown UI setting: ${key}`);
+    }
   }
   return patch;
 }

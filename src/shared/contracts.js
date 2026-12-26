@@ -102,6 +102,8 @@
 /**
  * @typedef {Object} UiSettings
  * @property {number} treePaneWidth
+ * @property {number} inspectorPaneWidth
+ * @property {number} inspectorSplitRatio
  */
 
 /**

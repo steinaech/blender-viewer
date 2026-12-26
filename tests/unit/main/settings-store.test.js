@@ -23,7 +23,13 @@ test('missing file yields defaults', async () => {
   await withStore(async (_file, create) => {
     const store = create();
     const settings = await store.load();
-    assert.deepEqual(settings, { schemaVersion: 1, lastRootDir: null, blenderPathOverride: null, ui: { treePaneWidth: 280 }, window: null });
+    assert.deepEqual(settings, {
+      schemaVersion: 1,
+      lastRootDir: null,
+      blenderPathOverride: null,
+      ui: { treePaneWidth: 280, inspectorPaneWidth: 280, inspectorSplitRatio: 0.5 },
+      window: null
+    });
   });
 });
 

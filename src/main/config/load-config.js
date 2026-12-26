@@ -7,7 +7,18 @@ import path from 'node:path';
  * @property {string[]} supportedExtensions
  * @property {string[]} ignoredDirNames
  * @property {{ width: number, height: number, minWidth: number, minHeight: number }} window
- * @property {{ defaultTreePaneWidth: number, minTreePaneWidth: number, maxTreePaneFraction: number, minViewportWidth: number }} ui
+ * @property {{
+ *   defaultTreePaneWidth: number,
+ *   minTreePaneWidth: number,
+ *   maxTreePaneFraction: number,
+ *   defaultInspectorPaneWidth: number,
+ *   minInspectorPaneWidth: number,
+ *   maxInspectorPaneFraction: number,
+ *   defaultInspectorSplitRatio: number,
+ *   minInspectorSplitRatio: number,
+ *   maxInspectorSplitRatio: number,
+ *   minViewportWidth: number
+ * }} ui
  * @property {{ maxDepth: number, maxFiles: number, concurrency: number }} scan
  * @property {{ versionProbeTimeoutMs: number, conversionTimeoutMs: number, maxConcurrentExports: number, stdoutBufferBytes: number, stderrBufferBytes: number, progressPrefix: string }} blender
  * @property {{ cacheSchemaVersion: number, maxCacheBytes: number, targetCacheBytes: number, maxEntryAgeDays: number, staleTempAgeHours: number, renameRetryCount: number, renameRetryDelayMs: number }} cache

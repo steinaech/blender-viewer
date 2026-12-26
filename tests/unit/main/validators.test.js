@@ -38,13 +38,18 @@ test('validateLoadRequest requires exactly relPath and requestId', () => {
   assert.throws(() => validateLoadRequest(null, limits), ValidationError);
 });
 
-test('validateUiPatch clamps treePaneWidth and rejects unknown keys', () => {
+test('validateUiPatch clamps ui pane dimensions and rejects unknown keys', () => {
   const uiLimits = { minTreePaneWidth: APP_CONFIG.ui.minTreePaneWidth, maxTreePaneWidth: 900 };
   assert.deepEqual(validateUiPatch({ treePaneWidth: 300.4 }, uiLimits), { treePaneWidth: 300 });
   assert.deepEqual(validateUiPatch({ treePaneWidth: 1 }, uiLimits), { treePaneWidth: APP_CONFIG.ui.minTreePaneWidth });
   assert.deepEqual(validateUiPatch({ treePaneWidth: 5000 }, uiLimits), { treePaneWidth: 900 });
+  assert.deepEqual(validateUiPatch({ inspectorPaneWidth: 320.6, inspectorSplitRatio: 0.99 }, uiLimits), {
+    inspectorPaneWidth: 321,
+    inspectorSplitRatio: 0.85
+  });
+  assert.deepEqual(validateUiPatch({ inspectorSplitRatio: 0.01 }, uiLimits), { inspectorSplitRatio: 0.15 });
   assert.deepEqual(validateUiPatch({}, uiLimits), {});
-  for (const bad of [{ treePaneWidth: Number.NaN }, { treePaneWidth: Infinity }, { treePaneWidth: '300' }, { other: 1 }, null, []]) {
+  for (const bad of [{ treePaneWidth: Number.NaN }, { treePaneWidth: Infinity }, { treePaneWidth: '300' }, { inspectorPaneWidth: NaN }, { inspectorSplitRatio: 'half' }, { other: 1 }, null, []]) {
     assert.throws(() => validateUiPatch(bad, uiLimits), ValidationError);
   }
 });

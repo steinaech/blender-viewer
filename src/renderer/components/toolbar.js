@@ -7,12 +7,17 @@ export function toolbar(bus, actions) {
   let scanning = false;
   for (const [id, action] of Object.entries({
     open: 'open', refresh: 'refreshTree', toggle: 'toggleTree',
-    settings: 'settings', frame: 'frameModel', reset: 'resetView'
+    'toggle-inspector': 'toggleInspector',
+    settings: 'settings', frame: 'frameModel', reset: 'resetView',
+    wireframe: 'toggleWireframe'
   })) {
     const control = button(id);
     control.onclick = () => bus.emit(events[action]);
     if (actions[action]) control.title = control.textContent + ' (' + actions[action][0] + ')';
   }
+  bus.on(events.wireframeChanged, enabled => {
+    button('wireframe').setAttribute('aria-pressed', String(Boolean(enabled)));
+  });
   bus.on(events.root, root => {
     hasRoot = !!root;
     path.textContent = path.title = root?.displayPath ?? 'No folder open';
@@ -24,6 +29,9 @@ export function toolbar(bus, actions) {
     button('open').disabled = busy;
   });
   for (const event of [events.loading, events.cleared, events.ready]) {
-    bus.on(event, () => { button('frame').disabled = button('reset').disabled = event !== events.ready; });
+    bus.on(event, () => {
+      const disabled = event !== events.ready;
+      button('frame').disabled = button('reset').disabled = button('wireframe').disabled = disabled;
+    });
   }
 }

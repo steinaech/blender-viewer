@@ -14,8 +14,11 @@ export function splitter(bus, ui, api, initial) {
 
   function resize() {
     const available = layout.clientWidth;
+    const rightWidth = layout.classList.contains('inspector-collapsed')
+      ? 0
+      : (parseFloat(getComputedStyle(layout).getPropertyValue('--inspector-pane')) || ui.defaultInspectorPaneWidth) + ui.splitterWidth;
     maximum = Math.max(ui.minTreePaneWidth, Math.floor(Math.min(
-      available * ui.maxTreePaneFraction, available - ui.minViewportWidth - ui.splitterWidth)));
+      available * ui.maxTreePaneFraction, available - ui.minViewportWidth - ui.splitterWidth - rightWidth)));
     width = Math.round(Math.max(ui.minTreePaneWidth, Math.min(maximum, preferred)));
     layout.style.setProperty('--pane', width + 'px');
     separator.setAttribute('aria-valuemin', String(ui.minTreePaneWidth));
