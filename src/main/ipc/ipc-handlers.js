@@ -23,6 +23,7 @@ import { validateAssetId, validateLoadRequest, validateRequestId, validateUiPatc
  * @property {(window: unknown) => Promise<string | null>} pickExecutable
  * @property {() => number} getMaxTreePaneWidth
  * @property {{ maxRelPathLength: number, minTreePaneWidth: number }} limits
+ * @property {() => string | null} [consumeInitialRootDir]
  */
 
 /**
@@ -32,7 +33,28 @@ import { validateAssetId, validateLoadRequest, validateRequestId, validateUiPatc
 export function createIpcHandlers(deps) {
   const uiSettings = () => ({ treePaneWidth: deps.settings.get().ui.treePaneWidth });
 
+  /**
+   * Main-process helper to activate and persist a folder path (e.g. from CLI launch args).
+   * Intentionally not exposed over IPC so the renderer cannot pass arbitrary filesystem paths.
+   * @param {string} dirPath
+   * @returns {Promise<import('../../shared/contracts.js').RootInfo | null>}
+   */
+  async function openRoot(dirPath) {
+    if (!(await isExistingDirectory(dirPath))) return null;
+    try {
+      const info = await deps.rootRegistry.setRoot(dirPath);
+      await deps.settings.update((draft) => {
+        draft.lastRootDir = info.displayPath;
+      });
+      return info;
+    } catch {
+      return null;
+    }
+  }
+
   return {
+    openRoot,
+
     /** @param {HandlerContext} ctx */
     async rootPick(ctx) {
       const chosen = await deps.pickDirectory(ctx.window);
@@ -45,6 +67,11 @@ export function createIpcHandlers(deps) {
     },
 
     async rootRestore() {
+      const initial = deps.consumeInitialRootDir?.() ?? null;
+      if (initial) {
+        const opened = await openRoot(initial);
+        if (opened) return opened;
+      }
       const last = deps.settings.get().lastRootDir;
       if (!last) return null;
       if (!(await isExistingDirectory(last))) {

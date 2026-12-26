@@ -1,6 +1,7 @@
 {
   "rootPick": "root:pick",
   "rootRestore": "root:restore",
+  "rootOpened": "root:opened",
   "treeScan": "tree:scan",
   "modelLoad": "model:load",
   "modelCancel": "model:cancel",

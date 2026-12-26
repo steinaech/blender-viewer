@@ -2,8 +2,10 @@ import { app, dialog, net, protocol, screen } from 'electron';
 import os from 'node:os';
 import path from 'node:path';
 import { createAppPaths } from './app-paths.js';
+import { parseOpenFolderArg } from './cli-args.js';
 import { loadConfig } from './config/load-config.js';
 import { startRendererReload, isDevMode } from './dev/dev-reload.js';
+import { IPC_CHANNELS } from './ipc/channels.js';
 import { createIpcHandlers } from './ipc/ipc-handlers.js';
 import { registerIpcRoutes } from './ipc/ipc-router.js';
 import { APP_INDEX_URL, APP_ORIGIN, APP_SCHEME, createAppProtocolHandler, createMountTable } from './protocols/app-protocol.js';
@@ -30,6 +32,10 @@ registerPrivilegedSchemes();
 
 /** @type {Electron.BrowserWindow | null} */
 let mainWindow = null;
+/** @type {string | null} */
+let pendingRootDir = parseOpenFolderArg(process.argv, { isPackaged: app.isPackaged });
+/** @type {((dirPath: string) => Promise<void>) | null} */
+let openFolderFromInstance = null;
 let shuttingDown = false;
 /** @type {Array<() => Promise<void> | void>} */
 const shutdownTasks = [];
@@ -37,7 +43,15 @@ const shutdownTasks = [];
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
+  app.on('second-instance', (_event, commandLine, workingDirectory) => {
+    const requestedDir = parseOpenFolderArg(commandLine, { isPackaged: app.isPackaged, cwd: workingDirectory });
+    if (requestedDir) {
+      if (openFolderFromInstance) {
+        openFolderFromInstance(requestedDir).catch(() => {});
+      } else {
+        pendingRootDir = requestedDir;
+      }
+    }
     if (!mainWindow || mainWindow.isDestroyed()) return;
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.focus();
@@ -143,8 +157,26 @@ async function bootstrap() {
       return result.canceled ? null : result.filePaths[0] ?? null;
     },
     getMaxTreePaneWidth: () => Math.floor(screen.getPrimaryDisplay().workAreaSize.width * appConfig.ui.maxTreePaneFraction),
-    limits: { maxRelPathLength: appConfig.validation.maxRelPathLength, minTreePaneWidth: appConfig.ui.minTreePaneWidth }
+    limits: { maxRelPathLength: appConfig.validation.maxRelPathLength, minTreePaneWidth: appConfig.ui.minTreePaneWidth },
+    consumeInitialRootDir: () => {
+      const next = pendingRootDir;
+      pendingRootDir = null;
+      return next;
+    }
   });
+  openFolderFromInstance = async (dirPath) => {
+    if (!mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isLoadingMainFrame()) {
+      pendingRootDir = dirPath;
+      return;
+    }
+    const info = await handlers.openRoot(dirPath);
+    if (!info || !mainWindow || mainWindow.isDestroyed()) return;
+    if (mainWindow.webContents.isLoadingMainFrame()) {
+      pendingRootDir = info.displayPath;
+      return;
+    }
+    mainWindow.webContents.send(IPC_CHANNELS.rootOpened, info);
+  };
   registerIpcRoutes(handlers, { allowedOriginPrefix: APP_PREFIX });
 
   mainWindow = createMainWindow({

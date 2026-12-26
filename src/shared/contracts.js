@@ -114,6 +114,7 @@
  * @typedef {Object} ViewerApi
  * @property {() => Promise<RootInfo | null>} pickRootFolder
  * @property {() => Promise<RootInfo | null>} restoreLastRoot
+ * @property {(cb: (root: RootInfo) => void) => () => void} onRootOpened
  * @property {() => Promise<TreeScanResult>} scanTree
  * @property {(req: ModelLoadRequest) => Promise<ModelLoadResult>} loadModel
  * @property {(requestId: string) => Promise<void>} cancelLoad

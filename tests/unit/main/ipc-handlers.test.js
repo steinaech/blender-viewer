@@ -13,9 +13,10 @@ import { makeTmpDir, writeTree } from '../../helpers/tmp-dir.js';
 
 const UUID = '33333333-3333-4333-8333-333333333333';
 
-async function setup({ pickDir = null, pickExe = null, validate = null } = {}) {
+async function setup({ pickDir = null, pickExe = null, validate = null, initialRootDir = null } = {}) {
   const tmp = await makeTmpDir();
-  await writeTree(tmp.dir, { 'root/a/model.glb': 'x' });
+  await writeTree(tmp.dir, { 'root/a/model.glb': 'x', 'other/b/cube.glb': 'y' });
+  let pendingInitial = initialRootDir;
   const settings = new SettingsStore({ filePath: path.join(tmp.dir, 'settings.json'), defaults: { treePaneWidth: 280 }, retry: { retryCount: 1, retryDelayMs: 1 } });
   await settings.load();
   const rootRegistry = new RootRegistry();
@@ -40,7 +41,12 @@ async function setup({ pickDir = null, pickExe = null, validate = null } = {}) {
     pickDirectory: async () => (pickDir === 'ROOT' ? path.join(tmp.dir, 'root') : pickDir),
     pickExecutable: async () => pickExe,
     getMaxTreePaneWidth: () => 800,
-    limits: { maxRelPathLength: APP_CONFIG.validation.maxRelPathLength, minTreePaneWidth: APP_CONFIG.ui.minTreePaneWidth }
+    limits: { maxRelPathLength: APP_CONFIG.validation.maxRelPathLength, minTreePaneWidth: APP_CONFIG.ui.minTreePaneWidth },
+    consumeInitialRootDir: () => {
+      const next = pendingInitial;
+      pendingInitial = null;
+      return next;
+    }
   });
   const progress = [];
   const ctx = { ownerId: 1, sendProgress: (payload) => progress.push(payload) };
@@ -122,6 +128,67 @@ test('UI settings round trip with clamping', async () => {
     await assert.rejects(s.handlers.settingsSetUi(s.ctx, { treePaneWidth: Number.NaN }), ValidationError);
     const saved = JSON.parse(await fs.readFile(path.join(s.tmp.dir, 'settings.json'), 'utf8'));
     assert.equal(saved.ui.treePaneWidth, APP_CONFIG.ui.minTreePaneWidth);
+  } finally {
+    await s.tmp.cleanup();
+  }
+});
+
+test('rootRestore prefers a valid initial CLI root and persists it', async () => {
+  const s = await setup();
+  try {
+    const initialDir = path.join(s.tmp.dir, 'other');
+    const savedDir = path.join(s.tmp.dir, 'root');
+    await s.settings.update((draft) => {
+      draft.lastRootDir = savedDir;
+    });
+    const customHandlers = createIpcHandlers({
+      settings: s.settings,
+      rootRegistry: s.rootRegistry,
+      assetRegistry: new AssetRegistry(),
+      modelResolver: /** @type {any} */ ({}),
+      locator: /** @type {any} */ ({}),
+      scan: async (rootReal, name) => ({ root: { kind: 'dir', name, relPath: '', children: [] }, modelCount: 0, truncated: false, skipped: [], warnings: [] }),
+      pickDirectory: async () => null,
+      pickExecutable: async () => null,
+      getMaxTreePaneWidth: () => 800,
+      limits: { maxRelPathLength: APP_CONFIG.validation.maxRelPathLength, minTreePaneWidth: APP_CONFIG.ui.minTreePaneWidth },
+      consumeInitialRootDir: () => initialDir
+    });
+    const info = await customHandlers.rootRestore();
+    assert.equal(info.name, 'other');
+    assert.equal(info.displayPath, initialDir);
+    assert.equal(s.settings.get().lastRootDir, initialDir);
+  } finally {
+    await s.tmp.cleanup();
+  }
+});
+
+test('rootRestore falls back to lastRootDir if initial CLI root is invalid', async () => {
+  const s = await setup();
+  try {
+    const savedDir = path.join(s.tmp.dir, 'root');
+    const notADir = path.join(s.tmp.dir, 'root', 'a', 'model.glb');
+    await s.settings.update((draft) => {
+      draft.lastRootDir = savedDir;
+    });
+    const customHandlers = createIpcHandlers({
+      settings: s.settings,
+      rootRegistry: s.rootRegistry,
+      assetRegistry: new AssetRegistry(),
+      modelResolver: /** @type {any} */ ({}),
+      locator: /** @type {any} */ ({}),
+      scan: async (rootReal, name) => ({ root: { kind: 'dir', name, relPath: '', children: [] }, modelCount: 0, truncated: false, skipped: [], warnings: [] }),
+      pickDirectory: async () => null,
+      pickExecutable: async () => null,
+      getMaxTreePaneWidth: () => 800,
+      limits: { maxRelPathLength: APP_CONFIG.validation.maxRelPathLength, minTreePaneWidth: APP_CONFIG.ui.minTreePaneWidth },
+      consumeInitialRootDir: () => notADir
+    });
+    const info = await customHandlers.rootRestore();
+    assert.equal(info.name, 'root');
+    assert.equal(info.displayPath, savedDir);
+    assert.equal(await customHandlers.openRoot(notADir), null);
+    assert.equal(await customHandlers.openRoot(path.join(s.tmp.dir, 'missing')), null);
   } finally {
     await s.tmp.cleanup();
   }

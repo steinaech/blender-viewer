@@ -37,7 +37,7 @@ async function start(api) {
     parse: (asset, signal, report) => loadModel(asset, signal, report, catalog)
   });
 
-  let root, busy = false;
+  let root, busy = false, pendingRoot = null;
   async function scan(pick = null) {
     if (busy || (!pick && !root)) return;
     busy = true;
@@ -67,11 +67,24 @@ async function start(api) {
     } finally {
       busy = false;
       bus.emit(events.busy, false);
+      if (pendingRoot) {
+        const next = pendingRoot;
+        pendingRoot = null;
+        void scan(async () => next);
+      }
     }
   }
+  const unsubscribeRootOpened = api.onRootOpened((next) => {
+    if (busy) {
+      pendingRoot = next;
+      return;
+    }
+    void scan(async () => next);
+  });
   bus.on(events.open, () => scan(() => api.pickRootFolder()));
   bus.on(events.refreshTree, () => scan());
   window.addEventListener('pagehide', () => {
+    unsubscribeRootOpened();
     controller.unsubscribe();
     controller.clear();
     viewport.dispose();

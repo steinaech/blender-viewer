@@ -10,6 +10,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 const CHANNELS = Object.freeze({
   rootPick: 'root:pick',
   rootRestore: 'root:restore',
+  rootOpened: 'root:opened',
   treeScan: 'tree:scan',
   modelLoad: 'model:load',
   modelCancel: 'model:cancel',
@@ -26,6 +27,15 @@ const CHANNELS = Object.freeze({
 const viewerApi = {
   pickRootFolder: () => ipcRenderer.invoke(CHANNELS.rootPick),
   restoreLastRoot: () => ipcRenderer.invoke(CHANNELS.rootRestore),
+  onRootOpened: (callback) => {
+    if (typeof callback !== 'function') throw new TypeError('onRootOpened expects a function');
+    /** @param {unknown} _event @param {import('../shared/contracts.js').RootInfo} payload */
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on(CHANNELS.rootOpened, listener);
+    return () => {
+      ipcRenderer.removeListener(CHANNELS.rootOpened, listener);
+    };
+  },
   scanTree: () => ipcRenderer.invoke(CHANNELS.treeScan),
   loadModel: (request) =>
     ipcRenderer.invoke(CHANNELS.modelLoad, {

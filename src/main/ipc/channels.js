@@ -7,7 +7,7 @@ const CHANNELS_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), '.
 /**
  * IPC channel names (single source of truth: src/shared/ipc-channels.json).
  * @type {Readonly<{
- *   rootPick: string, rootRestore: string, treeScan: string, modelLoad: string, modelCancel: string,
+ *   rootPick: string, rootRestore: string, rootOpened: string, treeScan: string, modelLoad: string, modelCancel: string,
  *   modelRelease: string, modelProgress: string, blenderStatus: string, blenderPick: string,
  *   blenderClearOverride: string, settingsGetUi: string, settingsSetUi: string
  * }>}
